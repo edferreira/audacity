@@ -61,6 +61,66 @@ describe("parseIsoDate", () => {
   it("returns null for invalid input", () => {
     expect(parseIsoDate("not a date")).toBeNull();
   });
+
+  it("parses a date-only string as UTC midnight", () => {
+    expect(parseIsoDate("2024-03-15")?.toISOString()).toBe(
+      "2024-03-15T00:00:00.000Z",
+    );
+  });
+
+  it("parses offsets, milliseconds and minute-only times", () => {
+    expect(parseIsoDate("2024-03-15T10:30:00+02:00")?.toISOString()).toBe(
+      "2024-03-15T08:30:00.000Z",
+    );
+    expect(parseIsoDate("2024-03-15T10:30:00.123Z")?.toISOString()).toBe(
+      "2024-03-15T10:30:00.123Z",
+    );
+    expect(parseIsoDate("2024-03-15T10:30Z")?.toISOString()).toBe(
+      "2024-03-15T10:30:00.000Z",
+    );
+  });
+
+  // Bug A: impossible days rolled over into the next month (Feb 30 -> Mar 1).
+  it("returns null for days that do not exist", () => {
+    expect(parseIsoDate("2024-02-30")).toBeNull();
+    expect(parseIsoDate("2023-02-29")).toBeNull();
+    expect(parseIsoDate("2024-04-31")).toBeNull();
+  });
+
+  it("applies the leap-year rules (every 4 years, not 100, but 400)", () => {
+    expect(parseIsoDate("2024-02-29")?.toISOString()).toBe(
+      "2024-02-29T00:00:00.000Z",
+    );
+    expect(parseIsoDate("2000-02-29")).not.toBeNull();
+    expect(parseIsoDate("1900-02-29")).toBeNull();
+    expect(parseIsoDate("0000-02-29")).not.toBeNull();
+  });
+
+  it("returns null for out-of-range months and times", () => {
+    expect(parseIsoDate("2024-13-01")).toBeNull();
+    expect(parseIsoDate("2024-00-10")).toBeNull();
+    expect(parseIsoDate("2024-03-15T25:00:00Z")).toBeNull();
+    expect(parseIsoDate("2024-03-15T10:60:00Z")).toBeNull();
+    expect(parseIsoDate("2024-03-15T10:30:60Z")).toBeNull();
+    expect(parseIsoDate("2024-03-15T10:30:00+25:00")).toBeNull();
+  });
+
+  // Bug B: an offset-less date-time was read in the machine's local zone.
+  // vitest.config.ts runs the tests in America/Sao_Paulo to expose this.
+  it("treats a date-time without an offset as UTC", () => {
+    expect(new Date(2024, 0, 1).getTimezoneOffset()).not.toBe(0); // guard: really off-UTC
+    expect(parseIsoDate("2024-03-15T10:30:00")?.toISOString()).toBe(
+      "2024-03-15T10:30:00.000Z",
+    );
+  });
+
+  // Bug C: only the "YYYY-MM-DD" prefix was checked, so non-ISO forms got through.
+  it("returns null for strings that are not ISO 8601", () => {
+    expect(parseIsoDate("2024-03-15 10:30")).toBeNull();
+    expect(parseIsoDate("2024-03-15garbage")).toBeNull();
+    expect(parseIsoDate(" 2024-03-15")).toBeNull();
+    expect(parseIsoDate("2024-3-5")).toBeNull();
+  });
 });
 
 describe("chunk", () => {

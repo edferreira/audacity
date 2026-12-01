@@ -44,17 +44,39 @@ export function formatDuration(ms: number): string {
   return `${seconds}s`;
 }
 
+// YYYY-MM-DD, optionally followed by THH:mm[:ss[.sss]] and Z or ±HH:mm.
+// Group 1 is the offset, when there is one.
+const ISO_DATE =
+  /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})?)?$/;
+
 /**
  * Parses an ISO 8601 date ("2024-03-15") or date-time
- * ("2024-03-15T10:30:00Z") string. Returns null when the input is not a
- * valid date.
+ * ("2024-03-15T10:30:00Z", "2024-03-15T10:30:00+02:00") string. Returns null
+ * when the input is not in one of those formats or is not a real calendar
+ * date/time (e.g. "2024-02-30").
+ *
+ * A date-time without an offset is treated as UTC, like a date-only string,
+ * so the result never depends on the machine's time zone.
  */
 export function parseIsoDate(value: string): Date | null {
-  if (!/^\d{4}-\d{2}-\d{2}/.test(value)) {
+  const match = ISO_DATE.exec(value);
+  if (!match) {
+    return null; // explicit ISO formats only
+  }
+
+  // A date-time with no offset is treated as UTC, like a date-only string.
+  const needsZ = value.includes("T") && match[1] === undefined;
+  const date = new Date(needsZ ? `${value}Z` : value);
+  if (Number.isNaN(date.getTime())) {
+    return null; // out-of-range month, time or offset
+  }
+
+  // `new Date` rolls impossible days over (Feb 30 -> Mar 1): check the day survived.
+  const day = value.slice(0, 10);
+  if (new Date(day).toISOString().slice(0, 10) !== day) {
     return null;
   }
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
+  return date;
 }
 
 /**

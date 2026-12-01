@@ -9,6 +9,32 @@ describe("slugify", () => {
   it("removes punctuation", () => {
     expect(slugify("What's new?")).toBe("whats-new");
   });
+
+  // Bug: runs of dashes were kept ("hello---world").
+  it("collapses separators into a single dash", () => {
+    expect(slugify("Hello - World")).toBe("hello-world");
+    expect(slugify("  Hello   World  ")).toBe("hello-world");
+  });
+
+  // Bug: dashes were left at the ends ("--foo--", "hello-").
+  it("never starts or ends with a dash", () => {
+    expect(slugify("--foo--")).toBe("foo");
+    expect(slugify("Hello !")).toBe("hello");
+  });
+
+  // Bug: accents were kept ("café-déjà-vu"), which is not URL-friendly.
+  it("removes accents", () => {
+    expect(slugify("Café Déjà Vu")).toBe("cafe-deja-vu");
+  });
+
+  // Bug: underscores were deleted, gluing words together ("foobar").
+  it("treats underscores as word separators", () => {
+    expect(slugify("foo_bar")).toBe("foo-bar");
+  });
+
+  it("returns an empty string when nothing is left", () => {
+    expect(slugify("!!!")).toBe("");
+  });
 });
 
 describe("formatDuration", () => {

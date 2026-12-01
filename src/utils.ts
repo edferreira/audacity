@@ -5,14 +5,19 @@
 /**
  * Turns a title into a URL-friendly slug.
  *
- * @example slugify("Hello World") // "hello-world"
+ * @example slugify("Hello World")   // "hello-world"
+ * @example slugify("Café Déjà Vu")  // "cafe-deja-vu"
+ * @example slugify("Hello - World") // "hello-world"
  */
 export function slugify(input: string): string {
   return input
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "") // strip accents (é -> e)
     .toLowerCase()
-    .trim()
-    .replace(/[^\p{L}\p{N}\s-]/gu, "")
-    .replace(/\s+/g, "-");
+    .replace(/[\s_]+/g, "-") // whitespace and underscores separate words
+    .replace(/[^\p{L}\p{N}-]/gu, "") // drop everything else
+    .replace(/-+/g, "-") // collapse runs of dashes
+    .replace(/^-|-$/g, ""); // no dash at either end
 }
 
 /**

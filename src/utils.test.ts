@@ -41,4 +41,21 @@ describe("chunk", () => {
   it("returns an empty array for empty input", () => {
     expect(chunk([], 3)).toEqual([]);
   });
+
+  it("returns a single chunk when size >= length", () => {
+    expect(chunk([1, 2, 3], 3)).toEqual([[1, 2, 3]]);
+    expect(chunk([1, 2, 3], 10)).toEqual([[1, 2, 3]]);
+  });
+
+  // Bug: the loop index never advances, so this used to run forever.
+  it("throws for a size of zero or less", () => {
+    expect(() => chunk([1, 2, 3], 0)).toThrow(RangeError);
+    expect(() => chunk([1, 2, 3], -1)).toThrow(RangeError);
+  });
+
+  // Bug: used to return [[1], [2, 3]] for 1.5 and [[]] for NaN.
+  it("throws for a size that is not an integer", () => {
+    expect(() => chunk([1, 2, 3], 1.5)).toThrow(RangeError);
+    expect(() => chunk([1, 2, 3], Number.NaN)).toThrow(RangeError);
+  });
 });

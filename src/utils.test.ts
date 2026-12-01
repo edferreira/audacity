@@ -19,6 +19,36 @@ describe("formatDuration", () => {
   it("formats minutes and seconds", () => {
     expect(formatDuration(125_000)).toBe("2m 5s");
   });
+
+  // Bug A: no hours; the documented example returned "62m 3s".
+  it("formats hours, minutes and seconds", () => {
+    expect(formatDuration(3_723_000)).toBe("1h 2m 3s");
+    expect(formatDuration(3_600_000)).toBe("1h 0m 0s");
+  });
+
+  it("uses hours as the largest unit", () => {
+    expect(formatDuration(90_061_000)).toBe("25h 1m 1s");
+  });
+
+  // Bug B: seconds were rounded on their own, producing "60s" and "1m 60s".
+  it("carries rounded-up seconds into the next unit", () => {
+    expect(formatDuration(59_600)).toBe("1m 0s");
+    expect(formatDuration(119_500)).toBe("2m 0s");
+    expect(formatDuration(3_599_500)).toBe("1h 0m 0s");
+  });
+
+  it("rounds sub-second durations to the nearest second", () => {
+    expect(formatDuration(0)).toBe("0s");
+    expect(formatDuration(499)).toBe("0s");
+    expect(formatDuration(500)).toBe("1s");
+  });
+
+  // Bug C: returned "-1m -5s", "NaNm NaNs" and "Infinitym NaNs".
+  it("throws for negative, NaN or infinite input", () => {
+    expect(() => formatDuration(-5_000)).toThrow(RangeError);
+    expect(() => formatDuration(Number.NaN)).toThrow(RangeError);
+    expect(() => formatDuration(Number.POSITIVE_INFINITY)).toThrow(RangeError);
+  });
 });
 
 describe("parseIsoDate", () => {
